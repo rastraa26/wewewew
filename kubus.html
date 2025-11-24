@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eksplorasi Kubus Interaktif</title>
+  <style>
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #a2c2e1, #f0f4f8);
+      font-family: "Poppins", sans-serif;
+      overflow: hidden;
+    }
+
+    header {
+      text-align: center;
+      padding: 15px;
+      background-color: #3b4a69;
+      color: white;
+      font-size: 28px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .container {
+      display: flex;
+      height: calc(100vh - 80px);
+    }
+
+    /* === BAGIAN KUBUS === */
+    #cube-container {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      perspective: 900px;
+      background: radial-gradient(circle at center, #f5f7fa, #dfe9f3);
+      cursor: grab;
+    }
+
+    .cube {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      transform-style: preserve-3d;
+      transform-origin: center center;
+      transform: rotateX(-20deg) rotateY(30deg);
+      transition: transform 0.1s ease;
+    }
+
+    .face {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      background: rgba(66, 135, 245, 0.75);
+      border: 2px solid #2c3e50;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.25);
+      border-radius: 4px;
+      backface-visibility: hidden;
+    }
+
+    .front  { transform: translateZ(75px); }
+    .back   { transform: rotateY(180deg) translateZ(75px); }
+    .right  { transform: rotateY(90deg) translateZ(75px); }
+    .left   { transform: rotateY(-90deg) translateZ(75px); }
+    .top    { transform: rotateX(90deg) translateZ(75px); }
+    .bottom { transform: rotateX(-90deg) translateZ(75px); }
+
+    /* === BAGIAN KUIS === */
+    #quiz-container {
+      flex: 1;
+      padding: 40px;
+      background-color: rgba(255, 255, 255, 0.85);
+      box-shadow: -3px 0 10px rgba(0, 0, 0, 0.1);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: flex-start;
+      margin-bottom: 20px;
+    }
+
+    .back-btn {
+      background-color: #4a6fa5;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .back-btn:hover {
+      background-color: #3a5c89;
+    }
+
+    h2 {
+      color: #2c3e50;
+      font-size: 26px;
+      margin-bottom: 10px;
+    }
+
+    .question {
+      background: #f3f8ff;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      border-left: 5px solid #4a6fa5;
+      box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 8px;
+      margin-top: 8px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button.submit {
+      background-color: #4a6fa5;
+      color: white;
+      padding: 12px 25px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s;
+      align-self: flex-start;
+    }
+
+    button.submit:hover {
+      background-color: #3a5c89;
+    }
+  </style>
+</head>
+<body>
+  <header>💠 Eksplorasi Kubus Interaktif 💠</header>
+
+  <div class="container">
+    <!-- Bagian Kubus -->
+    <div id="cube-container">
+      <div class="cube" id="cube">
+        <div class="face front"></div>
+        <div class="face back"></div>
+        <div class="face right"></div>
+        <div class="face left"></div>
+        <div class="face top"></div>
+        <div class="face bottom"></div>
+      </div>
+    </div>
+
+    <!-- Bagian Pertanyaan -->
+    <div id="quiz-container">
+      <div class="top-bar">
+        <button class="back-btn" onclick="goBack()">⬅ Kembali ke Menu Sisi Datar</button>
+      </div>
+
+      <h2>Amati kubus di samping, lalu jawab pertanyaan berikut:</h2>
+
+      <div class="question">
+        <p>1️⃣ Berapa banyak sisi yang dimiliki kubus?</p>
+        <input type="text" id="q1" placeholder="Jawaban kamu...">
+      </div>
+
+      <div class="question">
+        <p>2️⃣ Apakah semua rusuk pada kubus memiliki panjang yang sama?</p>
+        <select id="q2">
+          <option value="">Pilih jawaban...</option>
+          <option value="ya">Ya</option>
+          <option value="tidak">Tidak</option>
+        </select>
+      </div>
+
+      <div class="question">
+        <p>3️⃣ Sebutkan contoh benda di sekitar yang berbentuk kubus!</p>
+        <input type="text" id="q3" placeholder="Contoh benda...">
+      </div>
+
+      <button class="submit" onclick="checkAnswers()">Kirim Jawaban</button>
+    </div>
+  </div>
+
+  <script>
+    const cube = document.getElementById("cube");
+    const container = document.getElementById("cube-container");
+
+    let xRotation = -20;
+    let yRotation = 30;
+    let isDragging = false;
+    let startX, startY;
+
+    // === EVENT MOUSE ===
+    container.addEventListener("mousedown", (e) => {
+      isDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      container.style.cursor = "grabbing";
+    });
+
+    window.addEventListener("mouseup", () => {
+      isDragging = false;
+      container.style.cursor = "grab";
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (isDragging) {
+        const deltaX = e.clientX - startX;
+        const deltaY = e.clientY - startY;
+        yRotation += deltaX * 0.4;
+        xRotation -= deltaY * 0.4;
+        cube.style.transform = `rotateX(${xRotation}deg) rotateY(${yRotation}deg)`;
+        startX = e.clientX;
+        startY = e.clientY;
+      }
+    });
+
+    // === EVENT TOUCH (HP/Tablet) ===
+    container.addEventListener("touchstart", (e) => {
+      isDragging = true;
+      const touch = e.touches[0];
+      startX = touch.clientX;
+      startY = touch.clientY;
+    });
+
+    container.addEventListener("touchend", () => {
+      isDragging = false;
+    });
+
+    container.addEventListener("touchmove", (e) => {
+      if (isDragging) {
+        const touch = e.touches[0];
+        const deltaX = touch.clientX - startX;
+        const deltaY = touch.clientY - startY;
+        yRotation += deltaX * 0.4;
+        xRotation -= deltaY * 0.4;
+        cube.style.transform = `rotateX(${xRotation}deg) rotateY(${yRotation}deg)`;
+        startX = touch.clientX;
+        startY = touch.clientY;
+      }
+    });
+
+    // === FUNGSI KEMBALI ===
+    function goBack() {
+      window.location.href = "sisi-datar.html"; // arahkan ke halaman sisi datar kamu
+    }
+
+    // === CEK JAWABAN ===
+    function checkAnswers() {
+      const q1 = document.getElementById("q1").value.trim();
+      const q2 = document.getElementById("q2").value;
+      const q3 = document.getElementById("q3").value.trim();
+
+      if (q1 === "6" && q2 === "ya" && q3 !== "") {
+        alert("🎉 Bagus! Kamu sudah mengenal kubus dengan baik. Mari lanjut ke materi berikutnya!");
+        window.location.href = "materi-kubus.html";
+      } else {
+        alert("😅 Masih ada yang kurang tepat, coba perhatikan lagi kubusnya!");
+      }
+    }
+  </script>
+</body>
+</html>
